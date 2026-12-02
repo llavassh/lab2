@@ -131,7 +131,7 @@ void MainWindow::BuildInterface() {
     benchmarkButtons->addWidget(saveBenchmarkButton);
     root->addLayout(benchmarkButtons);
 
-    benchmarkTable_ = new QTableWidget(0, 10, central);
+    benchmarkTable_ = new QTableWidget(0, 8, central);
     benchmarkTable_->setHorizontalHeaderItem(0, new QTableWidgetItem(QStringLiteral("Порядок")));
     benchmarkTable_->setHorizontalHeaderItem(1, new QTableWidgetItem(QStringLiteral("N")));
     benchmarkTable_->setHorizontalHeaderItem(2, new QTableWidgetItem(QStringLiteral("Построение BST, мс")));
@@ -140,8 +140,6 @@ void MainWindow::BuildInterface() {
     benchmarkTable_->setHorizontalHeaderItem(5, new QTableWidgetItem(QStringLiteral("Поиск BST, мс")));
     benchmarkTable_->setHorizontalHeaderItem(6, new QTableWidgetItem(QStringLiteral("Поиск balanced BST, мс")));
     benchmarkTable_->setHorizontalHeaderItem(7, new QTableWidgetItem(QStringLiteral("Бинарный поиск, мс")));
-    benchmarkTable_->setHorizontalHeaderItem(8, new QTableWidgetItem(QStringLiteral("Высота BST")));
-    benchmarkTable_->setHorizontalHeaderItem(9, new QTableWidgetItem(QStringLiteral("Высота balanced BST")));
     benchmarkTable_->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     benchmarkTable_->setEditTriggers(QAbstractItemView::NoEditTriggers);
     root->addWidget(benchmarkTable_, 2);
@@ -165,7 +163,7 @@ void MainWindow::BuildInterface() {
 }
 
 void MainWindow::LoadSampleData() {
-    people_.Clear();
+    people_.Resize(0);
     people_.Add(Person(1, "Иван", "Иванов", 2003));
     people_.Add(Person(2, "Мария", "Петрова", 2004));
     people_.Add(Person(3, "Пётр", "Иванов", 2002));
@@ -186,10 +184,10 @@ void MainWindow::RefreshPeopleTable() {
     peopleTable_->setRowCount(static_cast<int>(people_.GetSize()));
     for (std::size_t i = 0; i < people_.GetSize(); ++i) {
         const Person& person = people_[i];
-        peopleTable_->setItem(static_cast<int>(i), 0, new QTableWidgetItem(QString::number(person.id)));
-        peopleTable_->setItem(static_cast<int>(i), 1, new QTableWidgetItem(FromUtf8(person.firstName)));
-        peopleTable_->setItem(static_cast<int>(i), 2, new QTableWidgetItem(FromUtf8(person.lastName)));
-        peopleTable_->setItem(static_cast<int>(i), 3, new QTableWidgetItem(QString::number(person.birthYear)));
+        peopleTable_->setItem(static_cast<int>(i), 0, new QTableWidgetItem(QString::number(person.GetId())));
+        peopleTable_->setItem(static_cast<int>(i), 1, new QTableWidgetItem(FromUtf8(person.GetFirstName())));
+        peopleTable_->setItem(static_cast<int>(i), 2, new QTableWidgetItem(FromUtf8(person.GetLastName())));
+        peopleTable_->setItem(static_cast<int>(i), 3, new QTableWidgetItem(QString::number(person.GetBirthYear())));
     }
 }
 
@@ -200,10 +198,10 @@ void MainWindow::ShowResults(const DynamicArray<std::size_t>& positions) {
         const Person& person = search_->GetPerson(position);
         const int row = static_cast<int>(i);
         resultsTable_->setItem(row, 0, new QTableWidgetItem(QString::number(static_cast<qulonglong>(position))));
-        resultsTable_->setItem(row, 1, new QTableWidgetItem(QString::number(person.id)));
-        resultsTable_->setItem(row, 2, new QTableWidgetItem(FromUtf8(person.firstName)));
-        resultsTable_->setItem(row, 3, new QTableWidgetItem(FromUtf8(person.lastName)));
-        resultsTable_->setItem(row, 4, new QTableWidgetItem(QString::number(person.birthYear)));
+        resultsTable_->setItem(row, 1, new QTableWidgetItem(QString::number(person.GetId())));
+        resultsTable_->setItem(row, 2, new QTableWidgetItem(FromUtf8(person.GetFirstName())));
+        resultsTable_->setItem(row, 3, new QTableWidgetItem(FromUtf8(person.GetLastName())));
+        resultsTable_->setItem(row, 4, new QTableWidgetItem(QString::number(person.GetBirthYear())));
     }
     statusBar()->showMessage(QStringLiteral("Найдено записей: %1").arg(static_cast<qulonglong>(positions.GetSize())), 6000);
 }
@@ -316,15 +314,13 @@ void MainWindow::RunBenchmark() {
         benchmarkTable_->setItem(index, 5, new QTableWidgetItem(QString::number(row.treeSearchMilliseconds, 'f', 3)));
         benchmarkTable_->setItem(index, 6, new QTableWidgetItem(QString::number(row.balancedTreeSearchMilliseconds, 'f', 3)));
         benchmarkTable_->setItem(index, 7, new QTableWidgetItem(QString::number(row.binarySearchMilliseconds, 'f', 3)));
-        benchmarkTable_->setItem(index, 8, new QTableWidgetItem(QString::number(static_cast<qulonglong>(row.treeHeight))));
-        benchmarkTable_->setItem(index, 9, new QTableWidgetItem(QString::number(static_cast<qulonglong>(row.balancedTreeHeight))));
     }
     setEnabled(true);
     statusBar()->showMessage(QStringLiteral("Бенчмарк завершён: 9 комбинаций размера и порядка входных данных"), 7000);
 }
 
 void MainWindow::SaveBenchmarkCsv() {
-    if (lastBenchmark_.IsEmpty()) { QMessageBox::information(this, QStringLiteral("Бенчмарк"), QStringLiteral("Сначала запустите сравнение алгоритмов.")); return; }
+    if (lastBenchmark_.GetSize() == 0) { QMessageBox::information(this, QStringLiteral("Бенчмарк"), QStringLiteral("Сначала запустите сравнение алгоритмов.")); return; }
     const QString path = QFileDialog::getSaveFileName(this, QStringLiteral("Сохранить результаты"), QStringLiteral("benchmark.csv"), QStringLiteral("CSV (*.csv)"));
     if (path.isEmpty()) return;
     std::string error;

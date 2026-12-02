@@ -1,7 +1,9 @@
 #pragma once
+
 #include "DynamicArray.hpp"
 #include <cstddef>
 
+// Пара: ключ атрибута и позиция объекта в исходной коллекции.
 template <class Key>
 struct KeyPosition {
     Key key;
@@ -18,7 +20,7 @@ bool IsKeyPositionLess(const KeyPosition<Key>& left, const KeyPosition<Key>& rig
     return left.position < right.position;
 }
 
-// Ручная сортировка слиянием: O(n log n), алгоритм реализован в проекте.
+// Ручная сортировка слиянием: O(n log n).
 template <class Key>
 void MergeSortRange(DynamicArray<KeyPosition<Key> >& items,
                     DynamicArray<KeyPosition<Key> >& buffer,
@@ -75,21 +77,19 @@ DynamicArray<std::size_t> BinarySearchPositions(
         const DynamicArray<KeyPosition<Key> >& items, const Key& key) {
     const std::size_t first = LowerBoundKey(items, key);
     const std::size_t last = UpperBoundKey(items, key);
-    DynamicArray<std::size_t> result;
-    result.Reserve(last - first);
-    for (std::size_t i = first; i < last; ++i) result.Add(items[i].position);
+    DynamicArray<std::size_t> result(last - first);
+    for (std::size_t i = first; i < last; ++i) result[i - first] = items[i].position;
     return result;
 }
 
 template <class Key>
 DynamicArray<std::size_t> BinarySearchRangePositions(
         const DynamicArray<KeyPosition<Key> >& items, const Key& low, const Key& high) {
-    DynamicArray<std::size_t> result;
-    if (high < low) return result;
+    if (high < low) return DynamicArray<std::size_t>();
     const std::size_t first = LowerBoundKey(items, low);
     const std::size_t last = UpperBoundKey(items, high);
-    result.Reserve(last - first);
-    for (std::size_t i = first; i < last; ++i) result.Add(items[i].position);
+    DynamicArray<std::size_t> result(last - first);
+    for (std::size_t i = first; i < last; ++i) result[i - first] = items[i].position;
     return result;
 }
 

@@ -1,8 +1,10 @@
 #pragma once
+
 #include "PersonIndex.hpp"
 #include "BinarySearch.hpp"
 #include <memory>
 #include <cstddef>
+#include <string>
 
 enum class SearchAlgorithm { TreeIndex, BalancedTreeIndex, BinarySearch };
 
@@ -21,21 +23,22 @@ private:
     }
 
     void BuildSortedIndexes(const DynamicArray<Person>& people) {
-        firstNameSorted_.Clear();
-        lastNameSorted_.Clear();
-        birthYearSorted_.Clear();
-        compositeSorted_.Clear();
-        firstNameSorted_.Reserve(people.GetSize());
-        lastNameSorted_.Reserve(people.GetSize());
-        birthYearSorted_.Reserve(people.GetSize());
-        compositeSorted_.Reserve(people.GetSize());
-        for (std::size_t i = 0; i < people.GetSize(); ++i) {
+        const std::size_t count = people.GetSize();
+        firstNameSorted_.Resize(count);
+        lastNameSorted_.Resize(count);
+        birthYearSorted_.Resize(count);
+        compositeSorted_.Resize(count);
+
+        for (std::size_t i = 0; i < count; ++i) {
             const Person& person = people[i];
-            firstNameSorted_.Add(KeyPosition<std::string>(person.firstName, i));
-            lastNameSorted_.Add(KeyPosition<std::string>(person.lastName, i));
-            birthYearSorted_.Add(KeyPosition<int>(person.birthYear, i));
-            compositeSorted_.Add(KeyPosition<CompositeKey>(
-                CompositeKey(person.firstName, person.lastName, person.birthYear), i));
+            const std::string firstName = person.GetFirstName();
+            const std::string lastName = person.GetLastName();
+            const int birthYear = person.GetBirthYear();
+            firstNameSorted_[i] = KeyPosition<std::string>(firstName, i);
+            lastNameSorted_[i] = KeyPosition<std::string>(lastName, i);
+            birthYearSorted_[i] = KeyPosition<int>(birthYear, i);
+            compositeSorted_[i] = KeyPosition<CompositeKey>(
+                CompositeKey(firstName, lastName, birthYear), i);
         }
         MergeSortKeyPositions(firstNameSorted_);
         MergeSortKeyPositions(lastNameSorted_);

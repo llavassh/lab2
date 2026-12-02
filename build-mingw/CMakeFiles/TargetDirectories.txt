@@ -1,0 +1,8 @@
+C:/Users/user/Desktop/учеба/программирование 2 сем/lab2/build-mingw/CMakeFiles/lab2_cli.dir
+C:/Users/user/Desktop/учеба/программирование 2 сем/lab2/build-mingw/CMakeFiles/lab2_tests.dir
+C:/Users/user/Desktop/учеба/программирование 2 сем/lab2/build-mingw/CMakeFiles/lab2_gui.dir
+C:/Users/user/Desktop/учеба/программирование 2 сем/lab2/build-mingw/CMakeFiles/test.dir
+C:/Users/user/Desktop/учеба/программирование 2 сем/lab2/build-mingw/CMakeFiles/edit_cache.dir
+C:/Users/user/Desktop/учеба/программирование 2 сем/lab2/build-mingw/CMakeFiles/rebuild_cache.dir
+C:/Users/user/Desktop/учеба/программирование 2 сем/lab2/build-mingw/CMakeFiles/lab2_gui_autogen_timestamp_deps.dir
+C:/Users/user/Desktop/учеба/программирование 2 сем/lab2/build-mingw/CMakeFiles/lab2_gui_autogen.dir

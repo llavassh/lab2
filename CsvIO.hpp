@@ -21,6 +21,7 @@ namespace CsvIO {
         output << '"';
     }
 
+    // Читает одну CSV-запись целиком, не обрывая поле в кавычках на переводе строки.
     inline bool ReadRecord(std::istream& input, std::string& record) {
         record.clear();
         bool inQuotes = false;
@@ -48,7 +49,7 @@ namespace CsvIO {
     }
 
     inline bool ParseLine(const std::string& line, DynamicArray<std::string>& fields) {
-        fields.Clear();
+        fields.Resize(0);
         std::string field;
         bool inQuotes = false;
         for (std::size_t i = 0; i < line.size(); ++i) {
@@ -87,10 +88,10 @@ namespace CsvIO {
         output << "id,firstName,lastName,birthYear\n";
         for (std::size_t i = 0; i < people.GetSize(); ++i) {
             const Person& person = people[i];
-            output << person.id << ',';
-            WriteField(output, person.firstName); output << ',';
-            WriteField(output, person.lastName); output << ',';
-            output << person.birthYear << '\n';
+            output << person.GetId() << ',';
+            WriteField(output, person.GetFirstName()); output << ',';
+            WriteField(output, person.GetLastName()); output << ',';
+            output << person.GetBirthYear() << '\n';
         }
         if (!output.good()) { error = "Ошибка при записи CSV"; return false; }
         return true;
@@ -121,7 +122,7 @@ namespace CsvIO {
             loaded.Add(Person(id, fields[1], fields[2], year));
         }
         if (input.bad()) { error = "Ошибка чтения CSV"; return false; }
-        people = std::move(loaded);
+        people = loaded;
         return true;
     }
 
@@ -130,14 +131,13 @@ namespace CsvIO {
                               std::string& error) {
         std::ofstream output(path.c_str(), std::ios::out | std::ios::trunc);
         if (!output) { error = "Не удалось открыть файл для записи"; return false; }
-        output << "input_order,count,tree_build_ms,tree_balance_ms,sorted_sequence_build_ms,tree_search_ms,balanced_tree_search_ms,binary_search_ms,tree_height,balanced_tree_height\n";
+        output << "input_order,count,tree_build_ms,tree_balance_ms,sorted_sequence_build_ms,tree_search_ms,balanced_tree_search_ms,binary_search_ms\n";
         for (std::size_t i = 0; i < results.GetSize(); ++i) {
             const BenchmarkResult& row = results[i];
             output << row.inputOrder << ',' << row.elementCount << ','
                    << row.treeBuildMilliseconds << ',' << row.treeBalanceMilliseconds << ','
                    << row.sortedSequenceBuildMilliseconds << ',' << row.treeSearchMilliseconds << ','
-                   << row.balancedTreeSearchMilliseconds << ',' << row.binarySearchMilliseconds << ','
-                   << row.treeHeight << ',' << row.balancedTreeHeight << '\n';
+                   << row.balancedTreeSearchMilliseconds << ',' << row.binarySearchMilliseconds << '\n';
         }
         if (!output.good()) { error = "Ошибка при записи результатов бенчмарка"; return false; }
         return true;

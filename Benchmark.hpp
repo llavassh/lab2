@@ -1,9 +1,10 @@
 #pragma once
+
 #include "BinarySearchTree.hpp"
+#include "BinarySearch.hpp"
 #include "DynamicArray.hpp"
 #include <chrono>
 #include <cstddef>
-#include <cstdint>
 #include <string>
 
 struct BenchmarkResult {
@@ -15,14 +16,11 @@ struct BenchmarkResult {
     double treeSearchMilliseconds;
     double balancedTreeSearchMilliseconds;
     double binarySearchMilliseconds;
-    std::size_t treeHeight;
-    std::size_t balancedTreeHeight;
 
     BenchmarkResult()
         : inputOrder(), elementCount(0), treeBuildMilliseconds(0), treeBalanceMilliseconds(0),
           sortedSequenceBuildMilliseconds(0), treeSearchMilliseconds(0),
-          balancedTreeSearchMilliseconds(0), binarySearchMilliseconds(0),
-          treeHeight(0), balancedTreeHeight(0) {}
+          balancedTreeSearchMilliseconds(0), binarySearchMilliseconds(0) {}
 };
 
 enum class DatasetOrder { Ascending, Descending, Random };
@@ -73,7 +71,6 @@ public:
         for (std::size_t i = 0; i < keys.GetSize(); ++i) tree.Insert(keys[i]);
         const std::chrono::steady_clock::time_point treeEnd = std::chrono::steady_clock::now();
         result.treeBuildMilliseconds = std::chrono::duration<double, std::milli>(treeEnd - treeStart).count();
-        result.treeHeight = tree.GetHeight();
 
         BinarySearchTree<int> balancedTree;
         const std::chrono::steady_clock::time_point balanceStart = std::chrono::steady_clock::now();
@@ -81,13 +78,11 @@ public:
         const std::chrono::steady_clock::time_point balanceEnd = std::chrono::steady_clock::now();
         result.treeBalanceMilliseconds =
             std::chrono::duration<double, std::milli>(balanceEnd - balanceStart).count();
-        result.balancedTreeHeight = balancedTree.GetHeight();
 
-        DynamicArray<KeyPosition<int> > sorted;
+        DynamicArray<KeyPosition<int> > sorted(count);
         const std::chrono::steady_clock::time_point sortedStart = std::chrono::steady_clock::now();
-        sorted.Reserve(count);
         for (std::size_t i = 0; i < keys.GetSize(); ++i)
-            sorted.Add(KeyPosition<int>(keys[i], i));
+            sorted[i] = KeyPosition<int>(keys[i], i);
         MergeSortKeyPositions(sorted);
         const std::chrono::steady_clock::time_point sortedEnd = std::chrono::steady_clock::now();
         result.sortedSequenceBuildMilliseconds =

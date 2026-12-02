@@ -1,0 +1,17 @@
+# ninja log v6
+14039	14889	8179122666806099	lab2_gui.exe	eba61b7e07f4c7f9
+399	14038	8179122530413565	CMakeFiles/lab2_gui.dir/MainWindow.cpp.obj	726b1fb2ca2553fa
+385	510	8179122530254928	CMakeFiles/lab2_gui.dir/lab2_gui_autogen/mocs_compilation.cpp.obj	28dbcaaa115b66a3
+391	9888	8179122530334238	CMakeFiles/lab2_gui.dir/main.cpp.obj	848cef82f08c50b9
+39	379	8179122529135499	C:/Users/user/Desktop/учеба/программирование 2 сем/lab2/build-mingw/lab2_gui_autogen/mocs_compilation.cpp	5dae98ab3c3844de
+39	379	8179122529135499	C:/Users/user/Desktop/учеба/программирование 2 сем/lab2/build-mingw/lab2_gui_autogen/timestamp	5dae98ab3c3844de
+39	379	8179122529135499	lab2_gui_autogen/mocs_compilation.cpp	5dae98ab3c3844de
+39	379	8179122529135499	lab2_gui_autogen/timestamp	5dae98ab3c3844de
+70	730	8179125085499789	lab2_gui_autogen/timestamp	5dae98ab3c3844de
+70	730	8179125085499789	lab2_gui_autogen/mocs_compilation.cpp	5dae98ab3c3844de
+70	730	8179125085499789	C:/Users/user/Desktop/учеба/программирование 2 сем/lab2/build-mingw/lab2_gui_autogen/timestamp	5dae98ab3c3844de
+70	730	8179125085499789	C:/Users/user/Desktop/учеба/программирование 2 сем/lab2/build-mingw/lab2_gui_autogen/mocs_compilation.cpp	5dae98ab3c3844de
+735	1094	8179125092169340	CMakeFiles/lab2_gui.dir/lab2_gui_autogen/mocs_compilation.cpp.obj	28dbcaaa115b66a3
+751	9629	8179125092341641	CMakeFiles/lab2_gui.dir/main.cpp.obj	848cef82f08c50b9
+761	13251	8179125092506148	CMakeFiles/lab2_gui.dir/MainWindow.cpp.obj	726b1fb2ca2553fa
+13252	14000	8179125217302747	lab2_gui.exe	eba61b7e07f4c7f9

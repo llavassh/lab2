@@ -1,11 +1,13 @@
 #pragma once
+
 #include "Person.hpp"
 #include "CompositeKey.hpp"
-#include "DynamicArray.hpp"
 #include "TreeDictionary.hpp"
 #include <cstddef>
 #include <stdexcept>
 
+// Набор индексов. Значение каждого ключа - позиции записей в исходной коллекции.
+// Сама коллекция Person не сортируется и не переставляется.
 class PersonIndex {
 public:
     typedef DynamicArray<std::size_t> Bucket;
@@ -20,8 +22,9 @@ private:
     template <class Key>
     static void AddPosition(TreeDictionary<Key, Bucket>& index,
                             const Key& key, std::size_t position) {
-        if (index.ContainsKey(key)) index.Get(key).Add(position);
-        else {
+        if (index.ContainsKey(key)) {
+            index.Get(key).Add(position);
+        } else {
             Bucket positions;
             positions.Add(position);
             index.Add(key, positions);
@@ -48,10 +51,14 @@ public:
 
         for (std::size_t i = 0; i < people.GetSize(); ++i) {
             const Person& person = people[i];
-            AddPosition(byFirstName_, person.firstName, i);
-            AddPosition(byLastName_, person.lastName, i);
-            AddPosition(byBirthYear_, person.birthYear, i);
-            AddPosition(byComposite_, CompositeKey(person.firstName, person.lastName, person.birthYear), i);
+            const std::string firstName = person.GetFirstName();
+            const std::string lastName = person.GetLastName();
+            const int birthYear = person.GetBirthYear();
+
+            AddPosition(byFirstName_, firstName, i);
+            AddPosition(byLastName_, lastName, i);
+            AddPosition(byBirthYear_, birthYear, i);
+            AddPosition(byComposite_, CompositeKey(firstName, lastName, birthYear), i);
         }
     }
 
@@ -69,7 +76,8 @@ public:
         Bucket result;
         if (low > high) return result;
         byBirthYear_.Range(low, high, [&result](int, const Bucket& positions) {
-            for (std::size_t i = 0; i < positions.GetSize(); ++i) result.Add(positions[i]);
+            for (std::size_t i = 0; i < positions.GetSize(); ++i)
+                result.Add(positions[i]);
         });
         return result;
     }
