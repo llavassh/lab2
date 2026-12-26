@@ -78,14 +78,11 @@ static bool TestBinarySearchTree() {
     CHECK(degenerate.GetSize() == 15);
 
     DynamicArray<int> threaded;
-    tree.Thread("KLR");
+    tree.Thread();
     tree.TraverseThreaded(AppendInt, threaded);
-    CHECK(threaded.GetSize() == 9 && threaded[0] == 8);
-
-    threaded.Resize(0);
-    tree.Thread("LRK");
-    tree.TraverseThreaded(AppendInt, threaded);
-    CHECK(threaded.GetSize() == 9 && threaded[8] == 8);
+    CHECK(threaded.GetSize() == 9);
+    for (std::size_t i = 1; i < threaded.GetSize(); ++i)
+        CHECK(threaded[i - 1] < threaded[i]);
 
     CHECK(tree.Remove(1));  // leaf
     CHECK(tree.Remove(14)); // one child
