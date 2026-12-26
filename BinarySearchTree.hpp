@@ -1,46 +1,77 @@
 #ifndef BINARYSEARCHTREE_HPP
 #define BINARYSEARCHTREE_HPP 
 
-#include <memory>
 #include <cstddef>
 #include <string>
 #include <sstream>
 #include <stdexcept>
-#include <utility>
 
 #include "DynamicArray.hpp"
+#include "Format.hpp"
 
 template <typename T>
 class BinarySearchTree {
-private:
+protected:
     struct Node {
         T data;
-        std::unique_ptr<Node> left;
-        std::unique_ptr<Node> right;
+        Node* left = nullptr;
+        Node* right = nullptr;
+        bool leftIsThread = false;
+        bool rightIsThread = false;
 
-        Node *threadNext = nullptr;
-
-        Node(const T& value) : data(value), left(nullptr), right(nullptr) {}
+        Node(const T& value) : data(value) {}
     };
 
-    std::unique_ptr<Node> root;
+    Node* root = nullptr;
     size_t size = 0;
 
-    Node *threadHead = nullptr;
-    struct ThreadContext {
-        Node* prev = nullptr;
-        Node* head = nullptr;
-    };
+    void Destroy(Node* node) {
+        if (node == nullptr) {
+            return;
+        }
+        if (!node->leftIsThread) {
+            Destroy(node->left);
+        }
+        if (!node->rightIsThread) {
+            Destroy(node->right);
+        }
+        delete node;
+    }
 
-    struct Format {
-        std::string order;
-        char valueStart;
-        char valueEnd;
-        char leftStart;
-        char leftEnd;
-        char rightStart;
-        char rightEnd;
-    };
+    Node* CopyNode(Node* node, size_t& count) {
+        if (node == nullptr) {
+            return nullptr;
+        }
+        Node* copy = new Node(node->data);
+        copy->left = node->leftIsThread ? nullptr : CopyNode(node->left, count);
+        copy->right = node->rightIsThread ? nullptr : CopyNode(node->right, count);
+        count++;
+        return copy;
+    }
+
+    void ClearThreads(Node* node) {
+        if (node == nullptr) {
+            return;
+        }
+        if (node->leftIsThread) {
+            node->left = nullptr;
+            node->leftIsThread = false;
+        }
+        else {
+            ClearThreads(node->left);
+        }
+        if (node->rightIsThread) {
+            node->right = nullptr;
+            node->rightIsThread = false;
+        }
+        else {
+            ClearThreads(node->right);
+        }
+    }
+
+    void ClearThreads() {
+        ClearThreads(root);
+    }
 
     int Compare(const T& a, const T& b) const {
         if (a < b) {
@@ -57,9 +88,9 @@ private:
         if (node == nullptr) {
             return;
         }
-        action(node, context);
-        TraverseKLR(node->left.get(), action, context);
-        TraverseKLR(node->right.get(), action, context);
+        action(node->data, context);
+        TraverseKLR(node->leftIsThread ? nullptr : node->left, action, context);
+        TraverseKLR(node->rightIsThread ? nullptr : node->right, action, context);
     }
 
     template <typename Action, typename Context>
@@ -67,9 +98,9 @@ private:
         if (node == nullptr) {
             return;
         }
-        action(node, context);
-        TraverseKRL(node->right.get(), action, context);
-        TraverseKRL(node->left.get(), action, context);
+        action(node->data, context);
+        TraverseKRL(node->rightIsThread ? nullptr : node->right, action, context);
+        TraverseKRL(node->leftIsThread ? nullptr : node->left, action, context);
     }
 
     template <typename Action, typename Context>
@@ -77,9 +108,9 @@ private:
         if (node == nullptr) {
             return;
         }
-        TraverseLKR(node->left.get(), action, context);
-        action(node, context);
-        TraverseLKR(node->right.get(), action, context);
+        TraverseLKR(node->leftIsThread ? nullptr : node->left, action, context);
+        action(node->data, context);
+        TraverseLKR(node->rightIsThread ? nullptr : node->right, action, context);
     }
 
     template <typename Action, typename Context>
@@ -87,9 +118,9 @@ private:
         if (node == nullptr) {
             return;
         }
-        TraverseRKL(node->right.get(), action, context);
-        action(node, context);
-        TraverseRKL(node->left.get(), action, context);
+        TraverseRKL(node->rightIsThread ? nullptr : node->right, action, context);
+        action(node->data, context);
+        TraverseRKL(node->leftIsThread ? nullptr : node->left, action, context);
     }
 
     template <typename Action, typename Context>
@@ -97,9 +128,9 @@ private:
         if (node == nullptr) {
             return;
         }
-        TraverseLRK(node->left.get(), action, context);
-        TraverseLRK(node->right.get(), action, context);
-        action(node, context);
+        TraverseLRK(node->leftIsThread ? nullptr : node->left, action, context);
+        TraverseLRK(node->rightIsThread ? nullptr : node->right, action, context);
+        action(node->data, context);
     }
 
     template <typename Action, typename Context> 
@@ -107,106 +138,22 @@ private:
         if (node == nullptr) {
             return;
         }
-        TraverseRLK(node->right.get(), action, context);
-        TraverseRLK(node->left.get(), action, context);
-        action(node, context);
+        TraverseRLK(node->rightIsThread ? nullptr : node->right, action, context);
+        TraverseRLK(node->leftIsThread ? nullptr : node->left, action, context);
+        action(node->data, context);
     } 
 
-    static void AddToArray(Node* node, DynamicArray<T>& array) {
-        array.Add(node->data);
-    }
-
-    static void AddToThread(Node* node, ThreadContext& context) {
-        node->threadNext = nullptr;
-
-        if (context.head == nullptr) {
-            context.head = node;
-        }
-        if (context.prev != nullptr) {
-            context.prev->threadNext = node;
-        }
-        
-        context.prev = node;
+    static void AddToArray(const T& value, DynamicArray<T>& array) {
+        array.Add(value);
     }
 
     size_t Height(Node* node) {
         if (node == nullptr) {
             return 0;
         }
-        size_t leftHeight = Height(node->left.get());
-        size_t rightHeight = Height(node->right.get());
+        size_t leftHeight = Height(node->leftIsThread ? nullptr : node->left);
+        size_t rightHeight = Height(node->rightIsThread ? nullptr : node->right);
         return (leftHeight > rightHeight) ? (1 + leftHeight) : (1 + rightHeight);
-    }
-
-    std::unique_ptr<Node> BuildBalancedTree(const DynamicArray<T>& array, size_t start, size_t end) {
-        if (start == end)
-            return nullptr;
-        size_t middle = start + (end - start) / 2;
-        std::unique_ptr<Node> node = std::make_unique<Node>(array.Get(middle));
-        node->left = BuildBalancedTree(array, start, middle);
-        node->right = BuildBalancedTree(array, middle + 1, end);
-        return node;
-    }
-
-    bool IsBalancedNode(Node *node) {
-        if (node == nullptr) {
-            return true;
-        }
-        size_t leftHeight = Height(node->left.get());
-        size_t rightHeight = Height(node->right.get());
-        if (leftHeight > rightHeight + 1 || rightHeight > leftHeight + 1) {
-            return false;
-        }
-        return IsBalancedNode(node->left.get()) && IsBalancedNode(node->right.get());
-    }
-
-    Format ParseFormat(const std::string& format) {
-        Format result{};
-
-        bool hasK = false;
-        bool hasL = false;
-        bool hasR = false;
-
-        for (size_t i = 0; i < format.size(); i++) {
-            if (format[i] == 'K' || format[i] == 'L' || format[i] == 'R') {
-                if (i == 0 || i + 1 >= format.size()) {
-                    throw std::invalid_argument("Invalid format");
-                }
-
-                if (format[i] == 'K') {
-                    if (hasK)
-                        throw std::invalid_argument("Duplicate K");
-
-                    hasK = true;
-                    result.order += 'K';
-                    result.valueStart = format[i - 1];
-                    result.valueEnd = format[i + 1];
-                }
-                else if (format[i] == 'L') {
-                    if (hasL)
-                        throw std::invalid_argument("Duplicate L");
-
-                    hasL = true;
-                    result.order += 'L';
-                    result.leftStart = format[i - 1];
-                    result.leftEnd = format[i + 1];
-                }
-                else if (format[i] == 'R') {
-                    if (hasR)
-                        throw std::invalid_argument("Duplicate R");
-
-                    hasR = true;
-                    result.order += 'R';
-                    result.rightStart = format[i - 1];
-                    result.rightEnd = format[i + 1];
-                }
-            }
-        }
-
-        if (!hasK || !hasL || !hasR)
-            throw std::invalid_argument("Format must contain K, L and R");
-
-        return result;
     }
 
     std::string Serialize(Node* node, const Format& format) {
@@ -228,12 +175,12 @@ private:
             }
             else if (format.order[i] == 'L') {
                 result += format.leftStart;
-                result += Serialize(node->left.get(), format);
+                result += Serialize(node->leftIsThread ? nullptr : node->left, format);
                 result += format.leftEnd;
             }
             else if (format.order[i] == 'R') {
                 result += format.rightStart;
-                result += Serialize(node->right.get(), format);
+                result += Serialize(node->rightIsThread ? nullptr : node->right, format);
                 result += format.rightEnd;
             }
         }
@@ -260,15 +207,15 @@ private:
         return result;
     }
 
-    std::unique_ptr<Node> Deserialize(const std::string &str, size_t &pos, const Format &format, size_t &count) {
-        std::unique_ptr<Node> node;
-        std::unique_ptr<Node> left;
-        std::unique_ptr<Node> right;
+    Node* Deserialize(const std::string &str, size_t &pos, const Format &format, size_t &count) {
+        Node* node = nullptr;
+        Node* left = nullptr;
+        Node* right = nullptr;
         if (pos >= str.size())
             throw std::runtime_error("Unexpected end of string");
         for (size_t i = 0; i < format.order.size(); i++) {
             if (format.order[i] == 'K') {
-                node = std::make_unique<Node>(DeserializeValue(str, pos, format));
+                node = new Node(DeserializeValue(str, pos, format));
             }
             else if (format.order[i] == 'L') {
                 if (pos >= str.size())
@@ -328,20 +275,34 @@ private:
             }
         }
         count++;
-        node->left = std::move(left);
-        node->right = std::move(right);
+        node->left = left;
+        node->right = right;
         return node;
     }
 
-    std::unique_ptr<Node> CopyNode(Node* node, size_t& size) {
+
+    void ThreadNodes(Node* node, Node*& previous) {
         if (node == nullptr) {
-            return nullptr;
+            return;
         }
-        std::unique_ptr<Node> copy = std::make_unique<Node>(node->data);
-        size++;
-        copy->left = CopyNode(node->left.get(), size);
-        copy->right = CopyNode(node->right.get(), size);
-        return copy;
+
+        if (node->left != nullptr && !node->leftIsThread) {
+            ThreadNodes(node->left, previous);
+        }
+        else {
+            node->left = previous;
+            node->leftIsThread = true;
+        }
+
+        if (previous != nullptr && (previous->right == nullptr || previous->rightIsThread)) {
+            previous->right = node;
+            previous->rightIsThread = true;
+        }
+        previous = node;
+
+        if (node->right != nullptr && !node->rightIsThread) {
+            ThreadNodes(node->right, previous);
+        }
     }
 
     bool IsIncluded(const Node* big, const Node* small) {
@@ -354,55 +315,77 @@ private:
         if (big->data != small->data) {
             return false;
         }
-        return IsIncluded(big->left.get(), small->left.get()) && IsIncluded(big->right.get(), small->right.get());
+        return IsIncluded(big->leftIsThread ? nullptr : big->left, small->leftIsThread ? nullptr : small->left) &&
+            IsIncluded(big->rightIsThread ? nullptr : big->right, small->rightIsThread ? nullptr : small->right);
     }
 
 public:
+    BinarySearchTree() = default;
 
-    bool Insert(const T& item) {
-        Node* current = root.get();
-        if (current == nullptr) {
-            root = std::make_unique<Node>(item);
-            size++;
-            threadHead = nullptr;
-            return true;
+    BinarySearchTree(const BinarySearchTree& other) {
+        root = CopyNode(other.root, size);
+    }
+
+    BinarySearchTree(BinarySearchTree&& other) noexcept : root(other.root), size(other.size) {
+        other.root = nullptr;
+        other.size = 0;
+    }
+
+    BinarySearchTree& operator=(const BinarySearchTree& other) {
+        if (this != &other) {
+            size_t newSize = 0;
+            Node* newRoot = CopyNode(other.root, newSize);
+            Destroy(root);
+            root = newRoot;
+            size = newSize;
         }
-        while (current != nullptr) {
-            int compare = Compare(current->data, item);
+        return *this;
+    }
+
+    BinarySearchTree& operator=(BinarySearchTree&& other) noexcept {
+        if (this != &other) {
+            Destroy(root);
+            root = other.root;
+            size = other.size;
+            other.root = nullptr;
+            other.size = 0;
+        }
+        return *this;
+    }
+
+    virtual ~BinarySearchTree() {
+        Destroy(root);
+    }
+
+    virtual bool Insert(const T& item) {
+        ClearThreads();
+        Node** link = &root;
+        while (*link != nullptr) {
+            int compare = Compare((*link)->data, item);
             if (compare == 1) {
-                if (current->left == nullptr) {
-                    current->left = std::make_unique<Node>(item);
-                    size++;
-                    threadHead = nullptr;
-                    return true;
-                }
-                current = current->left.get();
+                link = &(*link)->left;
             }
             else if (compare == -1) {
-                if (current->right == nullptr) {
-                    current->right = std::make_unique<Node>(item);
-                    size++;
-                    threadHead = nullptr;
-                    return true;
-                }
-                current = current->right.get();
+                link = &(*link)->right;
             }
             else {
                 return false;
             }
         }
-        return false;
+        *link = new Node(item);
+        size++;
+        return true;
     }
 
     bool Find(const T& item) const {
-        Node *current = root.get();
+        Node *current = root;
         while (current != nullptr) {
             int compare = Compare(current->data, item);
             if (compare == 1) {
-                current = current->left.get();
+                current = current->leftIsThread ? nullptr : current->left;
             }
             else if (compare == -1) {
-                current = current->right.get();
+                current = current->rightIsThread ? nullptr : current->right;
             }
             else if (compare == 0) {
                 return true;
@@ -411,51 +394,42 @@ public:
         return false;
     }
 
-    bool Remove(const T& item) {
-        std::unique_ptr<Node> *link = &root;
-        Node *current = link->get();
+    virtual bool Remove(const T& item) {
+        ClearThreads();
+        Node** link = &root;
+        Node* current = *link;
         while (current != nullptr) {
             int compare = Compare(current->data, item);
             if (compare == 1) {
-                link = &(current->left);
-                current = link->get();
+                link = &current->left;
+                current = *link;
             }
             else if (compare == -1) {
-                link = &(current->right);
-                current = link->get();
+                link = &current->right;
+                current = *link;
             }
-            else if (compare == 0) {
-                if (current->left == nullptr && current->right == nullptr) {
-                    link->reset();
-                    size--;
-                    threadHead = nullptr;
-                    return true;
+            else {
+                if (current->left == nullptr) {
+                    *link = current->right;
                 }
-                else if (current->left != nullptr && current->right == nullptr) {
-                    *link = std::move(current->left);
-                    size--;
-                    threadHead = nullptr;
-                    return true;
-                }
-                else if (current->left == nullptr && current->right != nullptr) {
-                    *link = std::move(current->right);
-                    size--;
-                    threadHead = nullptr;
-                    return true;
+                else if (current->right == nullptr) {
+                    *link = current->left;
                 }
                 else {
-                    std::unique_ptr<Node>* currentLink = &current->right;
-                    current = current->right.get();
-                    while (current->left != nullptr) {
-                        currentLink = &(current->left);
-                        current = currentLink->get();
+                    Node** successorLink = &current->right;
+                    while ((*successorLink)->left != nullptr) {
+                        successorLink = &(*successorLink)->left;
                     }
-                    (*link)->data = (*currentLink)->data;
-                    *currentLink = std::move(current->right);
+                    Node* successor = *successorLink;
+                    current->data = successor->data;
+                    *successorLink = successor->right;
+                    delete successor;
                     size--;
-                    threadHead = nullptr;
                     return true;
                 }
+                delete current;
+                size--;
+                return true;
             }
         }
         return false;
@@ -472,22 +446,22 @@ public:
     template <typename Action, typename Context>
     void Traverse(const std::string& order, Action action, Context& context) {
         if (order == "KLR") {
-            TraverseKLR(root.get(), action, context);
+            TraverseKLR(root, action, context);
         }
         else if (order == "KRL") {
-            TraverseKRL(root.get(), action, context);
+            TraverseKRL(root, action, context);
         }
         else if (order == "LKR") {
-            TraverseLKR(root.get(), action, context);
+            TraverseLKR(root, action, context);
         }
         else if (order == "RKL") {
-            TraverseRKL(root.get(), action, context);
+            TraverseRKL(root, action, context);
         }
         else if (order == "LRK") {
-            TraverseLRK(root.get(), action, context);
+            TraverseLRK(root, action, context);
         }
         else if (order == "RLK") {
-            TraverseRLK(root.get(), action, context);
+            TraverseRLK(root, action, context);
         }
         else {
             throw std::invalid_argument("Invalid traversal order");
@@ -525,52 +499,59 @@ public:
         return initial;
     }
 
-    BinarySearchTree<T> Balance() {
-        BinarySearchTree<T> result;
-        DynamicArray<T> array;
-        Traverse("LKR", AddToArray, array);
-        result.root = BuildBalancedTree(array, 0, array.GetSize());
-        result.size = array.GetSize();
-        return result;
-    }
-
-    bool IsBalanced() {
-        return IsBalancedNode(root.get());
-    }
-
-    void Thread(const std::string& order) {
-        ThreadContext context;
-        Traverse(order, AddToThread, context);
-        threadHead = context.head;
-    }
-
-    template <typename Action, typename Context>
-    void TraverseThreaded(Action action, Context& context) {
-        Node *current = threadHead;
-        while (current != nullptr) {
-            action(current->data, context);
-            current = current->threadNext;
+    void Thread() {
+        ClearThreads();
+        Node* previous = nullptr;
+        ThreadNodes(root, previous);
+        if (previous != nullptr && previous->right == nullptr) {
+            previous->rightIsThread = true;
         }
     }
 
     template <typename Action, typename Context>
-    void ThreadAndTraverse(const std::string& order, Action action, Context& context) {
-        Thread(order);
+    void TraverseThreaded(Action action, Context& context) {
+        Node* current = root;
+        if (current == nullptr) {
+            return;
+        }
+
+        while (current->left != nullptr && !current->leftIsThread) {
+            current = current->left;
+        }
+
+        while (current != nullptr) {
+            action(current->data, context);
+
+            if (current->rightIsThread) {
+                current = current->right;
+            }
+            else {
+                current = current->right;
+                while (current != nullptr && current->left != nullptr && !current->leftIsThread) {
+                    current = current->left;
+                }
+            }
+        }
+    }
+
+    template <typename Action, typename Context>
+    void ThreadAndTraverse(Action action, Context& context) {
+        Thread();
         TraverseThreaded(action, context);
     }
 
     std::string ToString(const std::string& format) {
-        Format parsedFormat = ParseFormat(format);
-        return Serialize(root.get(), parsedFormat);
+        Format parsedFormat = Format::Parse(format);
+        return Serialize(root, parsedFormat);
     }
 
     void FromString(const std::string& str, const std::string& format) {
-        Format parsedFormat = ParseFormat(format);
+        Format parsedFormat = Format::Parse(format);
 
         if (str.empty()) {
+            Destroy(root);
             root = nullptr;
             size = 0;
-            threadHead = nullptr;
             return;
         }
 
@@ -579,24 +560,26 @@ public:
 
         auto newRoot = Deserialize(str, pos, parsedFormat, count);
 
-        if (pos != str.size())
+        if (pos != str.size()) {
+            Destroy(newRoot);
             throw std::runtime_error("Unexpected characters");
+        }
 
-        root = std::move(newRoot);
+        Destroy(root); 
+        root = newRoot;
         size = count;
-        threadHead = nullptr;
     }
 
     BinarySearchTree<T> CreateSubTree(const T& item) {
         BinarySearchTree<T> result;
-        Node *current = root.get();
+        Node *current = root;
         while (current != nullptr) {
             int compare = Compare(current->data, item);
             if (compare == 1) {
-                current = current->left.get();
+                current = current->leftIsThread ? nullptr : current->left;
             }
             else if (compare == -1) {
-                current = current->right.get();
+                current = current->rightIsThread ? nullptr : current->right;
             }
             else if (compare == 0) {
                 result.root = CopyNode(current, result.size);
@@ -609,17 +592,17 @@ public:
     bool FindSubTree(const BinarySearchTree<T>& subTree) {
         if (subTree.root == nullptr)
             return true;
-        Node *current = root.get();
+        Node *current = root;
         while (current != nullptr) {
             int compare = Compare(current->data, subTree.root->data);
             if (compare == 1) {
-                current = current->left.get();
+                current = current->leftIsThread ? nullptr : current->left;
             }
             else if (compare == -1) {
-                current = current->right.get();
+                current = current->rightIsThread ? nullptr : current->right;
             }
             else if (compare == 0) {
-                return IsIncluded(current, subTree.root.get());
+                return IsIncluded(current, subTree.root);
             }
         }
         return false;
